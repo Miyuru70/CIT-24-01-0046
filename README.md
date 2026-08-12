@@ -4,34 +4,36 @@
 
 Registration Number: CIT-24-01-0046
 
+Module: CCS3308 - Virtualization and Containers
+
 ## Application Description
 
 This project deploys a Docker-based WordPress web application using two separate services: WordPress and MySQL.
 
-WordPress provides the web interface while MySQL stores the website's database information. The containers communicate through a custom Docker network.
+WordPress provides the web interface, while MySQL stores the website database. The two services run in separate Docker containers and communicate through a custom Docker network.
 
-Persistent Docker volumes are used so application and database information can remain available after the containers are stopped or recreated.
+Docker named volumes are used so application and database data remain available when containers are stopped and restarted.
 
 ## Deployment Requirements
-
-The following software is required:
 
 - Ubuntu Linux or another Linux distribution
 - Docker Engine
 - Git
 - Web browser
-- Internet connection for downloading Docker images
+- Internet connection
 
 Docker Compose is not required because the application is managed using Bash scripts and Docker commands.
 
 ## Application Architecture
 
-The application contains two Docker containers:
+The application contains two Docker services:
 
-1. WordPress container
-2. MySQL database container
+1. WordPress web application
+2. MySQL database
 
-The WordPress container communicates with the MySQL container through the `wordpress-network` Docker network.
+Each service runs in a separate Docker container.
+
+The WordPress container communicates with MySQL through the custom Docker network `wordpress-network`.
 
 ## Network Details
 
@@ -43,125 +45,79 @@ Network type:
 
 Docker bridge network
 
-Purpose:
-
-Allows the WordPress container and MySQL container to communicate securely using container names.
-
-## Volume Details
-
-Two Docker named volumes are used.
-
-### mysql-data
-
-Mounted to:
-
-`/var/lib/mysql`
-
-Purpose:
-
-Stores MySQL database information persistently.
-
-### wordpress-data
-
-Mounted to:
-
-`/var/www/html`
-
-Purpose:
-
-Stores WordPress application files persistently.
-
-The volumes allow application data to remain available when containers are stopped or recreated.
-
-## Container Configuration
-
-### MySQL Container
-
-Container name:
-
-`mysql-db`
-
-Image:
-
-`mysql:8.0`
-
-Internal port:
-
-`3306`
-
-Host port:
-
-`3307`
-
-Database name:
-
-`wordpress`
-
-Docker network:
-
-`wordpress-network`
-
-Persistent volume:
-
-`mysql-data`
-
-Restart policy:
-
-`unless-stopped`
-
-### WordPress Container
-
-Container name:
-
-`wordpress-app`
-
-Image:
-
-`wordpress:latest`
-
-Internal port:
-
-`80`
-
-Host port:
-
-`8080`
-
-Docker network:
-
-`wordpress-network`
-
-Persistent volume:
-
-`wordpress-data`
-
-Restart policy:
-
-`unless-stopped`
-
-WordPress connects to the MySQL container using:
+WordPress connects to MySQL using:
 
 `mysql-db:3306`
 
-## Files
+## Volume Details
+
+### mysql-data
+
+Mounted at:
+
+`/var/lib/mysql`
+
+This volume stores the MySQL database persistently.
+
+### wordpress-data
+
+Mounted at:
+
+`/var/www/html`
+
+This volume stores the WordPress application files persistently.
+
+## Container List
+
+### MySQL Container
+
+- Container name: `mysql-db`
+- Image: `mysql:8.0`
+- Internal port: `3306`
+- Host port: `3307`
+- Network: `wordpress-network`
+- Volume: `mysql-data`
+- Restart policy: `unless-stopped`
+
+### WordPress Container
+
+- Container name: `wordpress-app`
+- Image: `wordpress:latest`
+- Internal port: `80`
+- Host port: `8080`
+- Network: `wordpress-network`
+- Volume: `wordpress-data`
+- Restart policy: `unless-stopped`
+
+## Container Configuration
+
+The containers are configured using Docker startup arguments and environment variables.
+
+The MySQL container is configured with the database name, database user, and database password.
+
+The WordPress container is configured with the MySQL hostname, database name, username, and password.
+
+Both containers use the `unless-stopped` restart policy.
+
+## Application Scripts
 
 ### prepare-app.sh
 
-Downloads the required Docker images and creates the Docker network and persistent volumes.
+Downloads the WordPress and MySQL Docker images and creates the Docker network and persistent volumes.
 
 ### start-app.sh
 
-Creates and starts the MySQL and WordPress containers.
+Creates the containers if they do not exist, or starts existing containers if they were previously stopped.
 
-The script configures the containers, connects them to the Docker network, enables automatic restart behavior, and displays the URL used to access the application.
+It waits until MySQL is ready before starting WordPress.
 
 ### stop-app.sh
 
-Stops the WordPress and MySQL containers without deleting persistent data.
+Stops the WordPress and MySQL containers without deleting the persistent volumes.
 
 ### remove-app.sh
 
-Deletes the containers, Docker network, persistent volumes, and Docker images used by the application.
+Removes the containers, Docker network, persistent volumes, and Docker images used by the application.
 
 ## Preparing the Application
 
@@ -169,13 +125,3 @@ Make the scripts executable:
 
 ```bash
 chmod +x *.sh
-
-add:
-
-````markdown
-## Preparing the Application
-
-Run:
-
-```bash
-./prepare-app.sh
