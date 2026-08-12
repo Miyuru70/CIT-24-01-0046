@@ -169,3 +169,13 @@ Make the scripts executable:
 
 ```bash
 chmod +x *.sh
+
+add:
+
+````markdown
+## Preparing the Application
+
+Run:
+
+```bash
+./prepare-app.sh
